@@ -24,6 +24,7 @@ class FakeApiClient extends ApiClient {
 
   int fetchCalls = 0;
   int reserveCalls = 0;
+  final requestedMinutes = <int>[];
 
   @override
   Future<List<Dock>> fetchDocks() async {
@@ -37,6 +38,7 @@ class FakeApiClient extends ApiClient {
   @override
   Future<ReservationResult> reserve(String dockId, int minutes) async {
     reserveCalls += 1;
+    requestedMinutes.add(minutes);
     await Future<void>.delayed(reserveDelay);
     if (failReserve) {
       throw ApiException(500);

@@ -22,9 +22,6 @@ class DockController extends ChangeNotifier {
   /// Where the rider is, used to put the docks nearest them first. Null until the platform answers.
   DeviceLocation? location;
 
-  /// How long a reservation is held. Keep in sync with Config.holdMinutes.
-  static const int holdMinutes = 20;
-
   StreamSubscription<Dock>? _updates;
 
   /// Start listening for pushed dock changes so both screens stay current. Safe to call twice:

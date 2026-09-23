@@ -20,7 +20,14 @@ class _DockDetailScreenState extends State<DockDetailScreen> {
   String? _holdError;
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller.listen();
+  }
+
+  @override
   void dispose() {
+    widget.controller.stopListening();
     _minutes.dispose();
     super.dispose();
   }
@@ -52,14 +59,15 @@ class _DockDetailScreenState extends State<DockDetailScreen> {
       body: AnimatedBuilder(
         animation: widget.controller,
         builder: (context, _) {
+          final dock = widget.controller.dockById(widget.dock.id) ?? widget.dock;
           return Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Bay ${widget.dock.bay}'),
-                Text('Status: ${widget.dock.status.name}'),
-                Text('${widget.dock.reservedCount} of ${widget.dock.capacity} reserved'),
+                Text('Bay ${dock.bay}'),
+                Text('Status: ${dock.status.name}'),
+                Text('${dock.reservedCount} of ${dock.capacity} reserved'),
                 const SizedBox(height: 16),
                 TextField(
                   key: const Key('minutes-field'),

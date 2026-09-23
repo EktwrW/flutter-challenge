@@ -63,5 +63,8 @@ class ApiClient {
   /// stream when it went away.
   bool get hasUpdateListeners => _updates.hasListener;
 
-  void dispose() => _updates.close();
+  void dispose() {
+    _updates.close();
+    _http.close();
+  }
 }

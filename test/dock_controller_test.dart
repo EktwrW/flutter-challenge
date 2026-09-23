@@ -146,4 +146,16 @@ void main() {
       expect(controller.docks.single.status, DockStatus.reserved);
     });
   });
+
+  test('dispose lets go of the stream and ignores answers that arrive later', () async {
+    final client = FakeApiClient(docks: [dock('d1')]);
+    final controller = DockController(client: client, location: FakeLocationService())..listen();
+
+    final loading = controller.load();
+    controller.dispose();
+    client.emitUpdate(dock('d1', reserved: 1));
+    await loading;
+
+    expect(client.hasUpdateListeners, isFalse);
+  });
 }

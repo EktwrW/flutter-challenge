@@ -127,4 +127,22 @@ void main() {
 
     expect(find.text("Couldn't reserve the dock. Check your connection and try again."), findsOneWidget);
   });
+
+  testWidgets('shows the dock as the station reports it', (tester) async {
+    final client = await pumpDetail(tester);
+
+    client.emitUpdate(dock.copyWith(reservedCount: 3));
+    await tester.pump();
+
+    expect(find.text('3 of 4 reserved'), findsOneWidget);
+  });
+
+  testWidgets('shows its own reservation once it is held', (tester) async {
+    await pumpDetail(tester);
+
+    await tapReserve(tester);
+
+    expect(find.text('Status: reserved'), findsOneWidget);
+    expect(find.text('1 of 4 reserved'), findsOneWidget);
+  });
 }

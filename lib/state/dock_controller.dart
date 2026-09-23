@@ -14,9 +14,11 @@ enum ReservationOutcome { reserved, unavailable, failed, inFlight, invalidHold }
 class DockController extends ChangeNotifier {
   DockController({ApiClient? client, LocationService? location})
       : _client = client ?? ApiClient(),
+        _ownsClient = client == null,
         _location = location ?? LocationService();
 
   final ApiClient _client;
+  final bool _ownsClient;
   final LocationService _location;
 
   List<Dock> docks = const [];
@@ -31,15 +33,42 @@ class DockController extends ChangeNotifier {
   DeviceLocation? location;
 
   StreamSubscription<Dock>? _updates;
+  var _screensListening = 0;
+  var _disposed = false;
 
-  /// Start listening for pushed dock changes so both screens stay current. Safe to call twice:
-  /// the second call is a no-op.
+  /// Start listening for pushed dock changes so both screens stay current. Each screen balances
+  /// its call with [stopListening]; the stream is released when the last one does.
   void listen() {
-    if (_updates != null) return;
-    _updates = _client.dockUpdates().listen((dock) {
+    _screensListening += 1;
+    _updates ??= _client.dockUpdates().listen((dock) {
       docks = docks.map((row) => row.id == dock.id ? dock : row).toList();
       notifyListeners();
     });
+  }
+
+  void stopListening() {
+    if (_screensListening == 0) return;
+    _screensListening -= 1;
+    if (_screensListening == 0) {
+      _updates?.cancel();
+      _updates = null;
+    }
+  }
+
+  Dock? dockById(String dockId) => docks.where((dock) => dock.id == dockId).firstOrNull;
+
+  @override
+  void notifyListeners() {
+    // Loads and reservations can finish after whoever owns us has disposed us.
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _updates?.cancel();
+    if (_ownsClient) _client.dispose();
+    super.dispose();
   }
 
   Future<void> load() async {
@@ -91,7 +120,7 @@ class DockController extends ChangeNotifier {
   Future<ReservationOutcome> reserve(String dockId, int minutes) async {
     if (!isAllowedHold(minutes)) return .invalidHold;
     if (isReserving(dockId)) return .inFlight;
-    final before = docks.where((dock) => dock.id == dockId).firstOrNull;
+    final before = dockById(dockId);
     if (before == null || !before.isFree) return .unavailable;
 
     _inFlight.add(dockId);

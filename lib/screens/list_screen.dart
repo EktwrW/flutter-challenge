@@ -22,6 +22,12 @@ class _DockListScreenState extends State<DockListScreen> {
   }
 
   @override
+  void dispose() {
+    widget.controller.stopListening();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Docks')),

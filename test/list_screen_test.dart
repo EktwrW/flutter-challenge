@@ -65,4 +65,37 @@ void main() {
 
     expect(find.byKey(const Key('dock-row-d1')), findsOneWidget);
   });
+
+  testWidgets('closing the list screen lets go of the update stream', (tester) async {
+    final client = FakeApiClient(docks: [dock('d1')]);
+    final controller = DockController(client: client, location: FakeLocationService());
+    await tester.pumpWidget(MaterialApp(home: DockListScreen(controller: controller)));
+    await tester.pumpAndSettle();
+    expect(client.hasUpdateListeners, isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+
+    expect(client.hasUpdateListeners, isFalse);
+  });
+
+  testWidgets('closing the detail screen mid-reservation still tells the rider', (tester) async {
+    final client = FakeApiClient(docks: [dock('d1')], reserveDelay: const Duration(seconds: 2));
+    final controller = DockController(client: client, location: FakeLocationService());
+    await tester.pumpWidget(MaterialApp(home: DockListScreen(controller: controller)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dock-row-d1')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('reserve-button')));
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dock held for 15 minutes.'), findsOneWidget);
+    expect(client.hasUpdateListeners, isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    expect(client.hasUpdateListeners, isFalse);
+  });
 }

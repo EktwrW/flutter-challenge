@@ -14,6 +14,7 @@ class FakeApiClient extends ApiClient {
     this.failFetch = false,
     this.failReserve = false,
     this.failReserveStatus = 500,
+    this.reserveTimesOut = false,
     this.reserveDelay = const Duration(milliseconds: 2),
   });
 
@@ -22,6 +23,7 @@ class FakeApiClient extends ApiClient {
   bool failFetch;
   bool failReserve;
   int failReserveStatus;
+  bool reserveTimesOut;
 
   /// Models the round trip. This is the window the reserve flow has to be safe across.
   Duration reserveDelay;
@@ -44,6 +46,9 @@ class FakeApiClient extends ApiClient {
     reserveCalls += 1;
     requestedMinutes.add(minutes);
     await Future<void>.delayed(reserveDelay);
+    if (reserveTimesOut) {
+      throw TimeoutException('no answer');
+    }
     if (failReserve) {
       throw ApiException(failReserveStatus);
     }

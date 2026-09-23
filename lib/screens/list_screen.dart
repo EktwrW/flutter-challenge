@@ -14,15 +14,20 @@ class DockListScreen extends StatefulWidget {
 }
 
 class _DockListScreenState extends State<DockListScreen> {
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     widget.controller.listen();
     widget.controller.load();
+    // A reservation's answer can be lost while the rider is in another app.
+    _lifecycle = AppLifecycleListener(onResume: widget.controller.load);
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     widget.controller.stopListening();
     super.dispose();
   }
@@ -34,29 +39,74 @@ class _DockListScreenState extends State<DockListScreen> {
       body: AnimatedBuilder(
         animation: widget.controller,
         builder: (context, _) {
-          final docks = widget.controller.availableSortedByPressure();
-          if (widget.controller.loading && docks.isEmpty) {
+          final controller = widget.controller;
+          final docks = controller.availableSortedByPressure();
+          if (controller.loading && docks.isEmpty) {
             return const Center(child: CircularProgressIndicator());
           }
-          return SingleChildScrollView(
-            child: Column(
-              children: [
-                for (final dock in docks)
-                  _DockRow(
-                    dock: dock,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => DockDetailScreen(
-                          controller: widget.controller,
-                          dock: dock,
+          if (controller.loadFailed && controller.docks.isEmpty) {
+            return _LoadError(onRetry: controller.load);
+          }
+          return Column(
+            children: [
+              if (controller.loadFailed)
+                MaterialBanner(
+                  content: const Text("Couldn't refresh. Showing the last known docks."),
+                  actions: [
+                    TextButton(
+                      key: const Key('retry-button'),
+                      onPressed: controller.load,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              Expanded(
+                child: docks.isEmpty
+                    ? const Center(child: Text('No docks with space right now.'))
+                    : SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            for (final dock in docks)
+                              _DockRow(
+                                dock: dock,
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) =>
+                                        DockDetailScreen(controller: controller, dock: dock),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                    ),
-                  ),
-              ],
-            ),
+              ),
+            ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text("Couldn't load docks. Check your connection."),
+          const SizedBox(height: 12),
+          FilledButton.tonal(
+            key: const Key('retry-button'),
+            onPressed: onRetry,
+            child: const Text('Try again'),
+          ),
+        ],
       ),
     );
   }

@@ -21,9 +21,13 @@ class ApiClient {
 
   final http.Client _http;
 
+  static const _fetchTimeout = Duration(seconds: 15);
+  static const _reserveTimeout = Duration(seconds: 30);
+
   /// Every dock at the stations this rider can see.
   Future<List<Dock>> fetchDocks() async {
-    final response = await _http.get(Uri.parse('${Config.apiBaseUrl}/docks'));
+    final response =
+        await _http.get(Uri.parse('${Config.apiBaseUrl}/docks')).timeout(_fetchTimeout);
     if (response.statusCode != 200) {
       throw ApiException(response.statusCode);
     }
@@ -33,14 +37,15 @@ class ApiClient {
         .toList(growable: false);
   }
 
-  /// Reserve a dock. Note the awaited round trip: the caller reads the dock's reserved count,
-  /// calls this, then writes the new count back.
+  /// Reserve a dock. A timeout doesn't mean it failed: the server may still have taken it.
   Future<ReservationResult> reserve(String dockId, int minutes) async {
-    final response = await _http.post(
-      Uri.parse('${Config.apiBaseUrl}/reservations'),
-      headers: const {'Content-Type': 'application/json'},
-      body: jsonEncode({'dock_id': dockId, 'minutes': minutes}),
-    );
+    final response = await _http
+        .post(
+          Uri.parse('${Config.apiBaseUrl}/reservations'),
+          headers: const {'Content-Type': 'application/json'},
+          body: jsonEncode({'dock_id': dockId, 'minutes': minutes}),
+        )
+        .timeout(_reserveTimeout);
     if (response.statusCode != 201) {
       throw ApiException(response.statusCode);
     }

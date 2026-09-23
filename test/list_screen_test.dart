@@ -66,6 +66,69 @@ void main() {
     expect(find.byKey(const Key('dock-row-d1')), findsOneWidget);
   });
 
+  // Goes through the platform channel so the binding walks every lifecycle state in between.
+  Future<void> switchAppsAndBack(WidgetTester tester) async {
+    for (final state in [AppLifecycleState.paused, AppLifecycleState.resumed]) {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'flutter/lifecycle',
+        const StringCodec().encodeMessage(state.toString()),
+        (_) {},
+      );
+    }
+    await tester.pumpAndSettle();
+  }
+
+  Future<FakeApiClient> pumpList(WidgetTester tester, FakeApiClient client) async {
+    final controller = DockController(client: client, location: FakeLocationService());
+    await tester.pumpWidget(MaterialApp(home: DockListScreen(controller: controller)));
+    await tester.pumpAndSettle();
+    return client;
+  }
+
+  testWidgets('offers a retry when the first load fails', (tester) async {
+    final client = await pumpList(tester, FakeApiClient(docks: [dock('d1')], failFetch: true));
+    expect(find.text("Couldn't load docks. Check your connection."), findsOneWidget);
+
+    client.failFetch = false;
+    await tester.tap(find.byKey(const Key('retry-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('dock-row-d1')), findsOneWidget);
+  });
+
+  testWidgets('keeps the last docks when a refresh fails', (tester) async {
+    final client = await pumpList(tester, FakeApiClient(docks: [dock('d1')]));
+    client.failFetch = true;
+
+    await switchAppsAndBack(tester);
+
+    expect(find.byKey(const Key('dock-row-d1')), findsOneWidget);
+    expect(find.text("Couldn't refresh. Showing the last known docks."), findsOneWidget);
+  });
+
+  testWidgets('refreshes when the rider comes back to the app', (tester) async {
+    final client = await pumpList(tester, FakeApiClient(docks: [dock('d1')]));
+    final before = client.fetchCalls;
+
+    await switchAppsAndBack(tester);
+
+    expect(client.fetchCalls, before + 1);
+  });
+
+  testWidgets('says so when no dock has space', (tester) async {
+    const occupied = Dock(
+      id: 'd1',
+      stationRef: 'ST-01',
+      bay: 1,
+      status: DockStatus.occupied,
+      capacity: 4,
+      reservedCount: 0,
+    );
+    await pumpList(tester, FakeApiClient(docks: [occupied]));
+
+    expect(find.text('No docks with space right now.'), findsOneWidget);
+  });
+
   testWidgets('closing the list screen lets go of the update stream', (tester) async {
     final client = FakeApiClient(docks: [dock('d1')]);
     final controller = DockController(client: client, location: FakeLocationService());

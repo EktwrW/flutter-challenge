@@ -8,7 +8,7 @@ import '../models/hold_minutes.dart';
 import '../services/location_service.dart';
 
 /// What happened to a reservation, so the screen can tell the rider.
-enum ReservationOutcome { reserved, unavailable, failed, inFlight, invalidHold }
+enum ReservationOutcome { reserved, unavailable, failed, unconfirmed, inFlight, invalidHold }
 
 /// Holds the dock list for both screens.
 class DockController extends ChangeNotifier {
@@ -23,6 +23,7 @@ class DockController extends ChangeNotifier {
 
   List<Dock> docks = const [];
   bool loading = false;
+  bool loadFailed = false;
   final _inFlight = <String>{};
 
   bool get reserving => _inFlight.isNotEmpty;
@@ -76,11 +77,14 @@ class DockController extends ChangeNotifier {
     notifyListeners();
     try {
       docks = await _client.fetchDocks();
-    } catch (_) {
-      // Riders are often on patchy mobile data; a failed refresh leaves the previous list.
+      loadFailed = false;
+    } on Exception {
+      // Riders are often on patchy mobile data; a failed refresh keeps the previous list.
+      loadFailed = true;
+    } finally {
+      loading = false;
+      notifyListeners();
     }
-    loading = false;
-    notifyListeners();
 
     try {
       location = await _location.requestLocation().timeout(_locationTimeout);
@@ -130,6 +134,9 @@ class DockController extends ChangeNotifier {
       if (!result.accepted) return .unavailable;
       _markReserved(before);
       return .reserved;
+    } on TimeoutException {
+      unawaited(load()); // It may have gone through: show the server's view.
+      return .unconfirmed;
     } on Exception catch (error) {
       return switch (error) {
         ApiException(statusCode: 409) => .unavailable,

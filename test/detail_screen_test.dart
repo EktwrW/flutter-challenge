@@ -18,8 +18,8 @@ void main() {
     reservedCount: 0,
   );
 
-  Future<FakeApiClient> pumpDetail(WidgetTester tester) async {
-    final client = FakeApiClient(docks: [dock]);
+  Future<FakeApiClient> pumpDetail(WidgetTester tester, {FakeApiClient? client}) async {
+    client ??= FakeApiClient(docks: [dock]);
     final controller = DockController(client: client, location: FakeLocationService());
     await controller.load();
     await tester.pumpWidget(
@@ -86,5 +86,45 @@ void main() {
     await tester.pump();
 
     expect(find.text(holdMinutesError), findsNothing);
+  });
+
+  testWidgets('disables Reserve while the reservation is in flight', (tester) async {
+    final client = await pumpDetail(
+      tester,
+      client: FakeApiClient(docks: [dock], reserveDelay: const Duration(seconds: 2)),
+    );
+
+    await tester.tap(find.byKey(const Key('reserve-button')));
+    await tester.pump();
+    final button = tester.widget<FilledButton>(find.byKey(const Key('reserve-button')));
+    await tester.tap(find.byKey(const Key('reserve-button')));
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    expect(button.onPressed, isNull);
+    expect(client.reserveCalls, 1);
+  });
+
+  testWidgets('confirms the hold once the dock is reserved', (tester) async {
+    await pumpDetail(tester);
+
+    await tapReserve(tester);
+
+    expect(find.text('Dock held for ${Config.holdMinutes} minutes.'), findsOneWidget);
+  });
+
+  testWidgets('tells the rider when the dock was taken first', (tester) async {
+    await pumpDetail(tester, client: FakeApiClient(docks: [dock], acceptReservations: false));
+
+    await tapReserve(tester);
+
+    expect(find.text('This dock is no longer available.'), findsOneWidget);
+  });
+
+  testWidgets('tells the rider when the reservation could not be sent', (tester) async {
+    await pumpDetail(tester, client: FakeApiClient(docks: [dock], failReserve: true));
+
+    await tapReserve(tester);
+
+    expect(find.text("Couldn't reserve the dock. Check your connection and try again."), findsOneWidget);
   });
 }

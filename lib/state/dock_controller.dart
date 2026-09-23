@@ -7,6 +7,9 @@ import '../models/dock.dart';
 import '../models/hold_minutes.dart';
 import '../services/location_service.dart';
 
+/// What happened to a reservation, so the screen can tell the rider.
+enum ReservationOutcome { reserved, unavailable, failed, inFlight, invalidHold }
+
 /// Holds the dock list for both screens.
 class DockController extends ChangeNotifier {
   DockController({ApiClient? client, LocationService? location})
@@ -18,7 +21,11 @@ class DockController extends ChangeNotifier {
 
   List<Dock> docks = const [];
   bool loading = false;
-  bool reserving = false;
+  final _inFlight = <String>{};
+
+  bool get reserving => _inFlight.isNotEmpty;
+
+  bool isReserving(String dockId) => _inFlight.contains(dockId);
 
   /// Where the rider is, used to put the docks nearest them first. Null until the platform answers.
   DeviceLocation? location;
@@ -73,35 +80,37 @@ class DockController extends ChangeNotifier {
   }
 
   /// Reserve a dock and reflect it locally so the row updates without waiting for a refresh.
-  Future<void> reserve(String dockId, int minutes) async {
-    if (!isAllowedHold(minutes)) return;
+  Future<ReservationOutcome> reserve(String dockId, int minutes) async {
+    if (!isAllowedHold(minutes)) return .invalidHold;
+    if (isReserving(dockId)) return .inFlight;
+    final before = docks.where((dock) => dock.id == dockId).firstOrNull;
+    if (before == null || !before.isFree) return .unavailable;
 
-    final current = docks.firstWhere(
-      (dock) => dock.id == dockId,
-      orElse: () => throw StateError('unknown dock $dockId'),
-    );
-    if (!current.isFree) {
-      return;
-    }
-
-    reserving = true;
+    _inFlight.add(dockId);
     notifyListeners();
     try {
       final result = await _client.reserve(dockId, minutes);
-      if (result.accepted) {
-        docks = docks
-            .map((row) => row.id == dockId
-                ? row.copyWith(
-                    status: DockStatus.reserved,
-                    reservedCount: row.reservedCount + 1,
-                  )
-                : row)
-            .toList();
-      }
-    } catch (_) {
-      // Swallow: the rider can try another dock.
+      if (!result.accepted) return .unavailable;
+      _markReserved(before);
+      return .reserved;
+    } on Exception catch (error) {
+      return switch (error) {
+        ApiException(statusCode: 409) => .unavailable,
+        _ => .failed,
+      };
+    } finally {
+      _inFlight.remove(dockId);
+      notifyListeners();
     }
-    reserving = false;
-    notifyListeners();
+  }
+
+  /// A push or refresh that replaced the row mid-flight already counts this reservation.
+  void _markReserved(Dock before) {
+    docks = [
+      for (final row in docks)
+        identical(row, before)
+            ? row.copyWith(status: .reserved, reservedCount: row.reservedCount + 1)
+            : row,
+    ];
   }
 }

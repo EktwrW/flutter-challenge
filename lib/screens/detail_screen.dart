@@ -25,13 +25,25 @@ class _DockDetailScreenState extends State<DockDetailScreen> {
     super.dispose();
   }
 
-  void _reserve() {
+  Future<void> _reserve() async {
     if (parseHoldMinutes(_minutes.text) case final minutes?) {
-      widget.controller.reserve(widget.dock.id, minutes);
+      // Taken before the await: the rider may leave this screen before the answer arrives.
+      final messenger = ScaffoldMessenger.of(context);
+      final outcome = await widget.controller.reserve(widget.dock.id, minutes);
+      if (_messageFor(outcome, minutes) case final message?) {
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+      }
     } else {
       setState(() => _holdError = holdMinutesError);
     }
   }
+
+  String? _messageFor(ReservationOutcome outcome, int minutes) => switch (outcome) {
+        .reserved => 'Dock held for $minutes minutes.',
+        .unavailable => 'This dock is no longer available.',
+        .failed => "Couldn't reserve the dock. Check your connection and try again.",
+        .inFlight || .invalidHold => null,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -65,8 +77,8 @@ class _DockDetailScreenState extends State<DockDetailScreen> {
                 const SizedBox(height: 16),
                 FilledButton(
                   key: const Key('reserve-button'),
-                  onPressed: _reserve,
-                  child: widget.controller.reserving
+                  onPressed: widget.controller.isReserving(widget.dock.id) ? null : _reserve,
+                  child: widget.controller.isReserving(widget.dock.id)
                       ? const SizedBox(
                           height: 16,
                           width: 16,

@@ -61,4 +61,75 @@ void main() {
     expect(client.reserveCalls, 0);
     expect(controller.docks.single.status, DockStatus.free);
   });
+
+  group('on a slow connection', () {
+    Future<(FakeApiClient, DockController)> loaded(List<Dock> docks) async {
+      final client = FakeApiClient(docks: docks, reserveDelay: const Duration(milliseconds: 200));
+      final controller = DockController(client: client, location: FakeLocationService());
+      await controller.load();
+      return (client, controller);
+    }
+
+    test('overlapping reserves for one dock send one request', () async {
+      final (client, controller) = await loaded([dock('d1', capacity: 1)]);
+
+      final outcomes = await Future.wait([controller.reserve('d1', 15), controller.reserve('d1', 15)]);
+
+      expect(outcomes, [ReservationOutcome.reserved, ReservationOutcome.inFlight]);
+      expect(client.reserveCalls, 1);
+      expect(controller.docks.single.reservedCount, 1);
+    });
+
+    test('a push that lands mid-flight is not counted twice', () async {
+      final (client, controller) = await loaded([dock('d1', capacity: 2)]);
+      controller.listen();
+
+      final pending = controller.reserve('d1', 15);
+      client.emitUpdate(dock('d1', capacity: 2, reserved: 1));
+      await pending;
+
+      expect(controller.docks.single.reservedCount, 1);
+    });
+
+    test('reserving one dock does not block another', () async {
+      final (client, controller) = await loaded([dock('d1'), dock('d2')]);
+
+      await Future.wait([controller.reserve('d1', 15), controller.reserve('d2', 15)]);
+
+      expect(client.reserveCalls, 2);
+    });
+
+    test('a rejected reservation leaves the dock free', () async {
+      final (client, controller) = await loaded([dock('d1')]);
+      client.acceptReservations = false;
+
+      final outcome = await controller.reserve('d1', 15);
+
+      expect(outcome, ReservationOutcome.unavailable);
+      expect(controller.docks.single.status, DockStatus.free);
+      expect(controller.reserving, isFalse);
+    });
+
+    test('a conflict from the server means the dock was taken', () async {
+      final (client, controller) = await loaded([dock('d1')]);
+      client
+        ..failReserve = true
+        ..failReserveStatus = 409;
+
+      expect(await controller.reserve('d1', 15), ReservationOutcome.unavailable);
+    });
+
+    test('a failed reservation can be retried', () async {
+      final (client, controller) = await loaded([dock('d1')]);
+      client.failReserve = true;
+      final failed = await controller.reserve('d1', 15);
+
+      client.failReserve = false;
+      final retried = await controller.reserve('d1', 15);
+
+      expect((failed, retried), (ReservationOutcome.failed, ReservationOutcome.reserved));
+      expect(client.reserveCalls, 2);
+      expect(controller.docks.single.status, DockStatus.reserved);
+    });
+  });
 }

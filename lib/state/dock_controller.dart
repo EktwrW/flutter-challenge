@@ -47,13 +47,21 @@ class DockController extends ChangeNotifier {
     notifyListeners();
     try {
       docks = await _client.fetchDocks();
-      location = await _location.requestLocation();
     } catch (_) {
       // Riders are often on patchy mobile data; a failed refresh leaves the previous list.
     }
     loading = false;
     notifyListeners();
+
+    try {
+      location = await _location.requestLocation().timeout(_locationTimeout);
+      notifyListeners();
+    } on Exception {
+      // Denied, failed or never answered: the docks are already on screen.
+    }
   }
+
+  static const _locationTimeout = Duration(seconds: 10);
 
   /// Docks a rider can reserve right now, with the busiest stations first so the map ordering
   /// matches what they see.

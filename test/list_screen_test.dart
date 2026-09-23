@@ -2,6 +2,7 @@ import 'package:bike_share/models/dock.dart';
 import 'package:bike_share/screens/list_screen.dart';
 import 'package:bike_share/state/dock_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
@@ -36,5 +37,32 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('shows the docks while the location never answers', (tester) async {
+    final client = FakeApiClient(docks: [dock('d1')]);
+    final controller = DockController(
+      client: client,
+      location: FakeLocationService(neverAnswers: true),
+    );
+
+    await tester.pumpWidget(MaterialApp(home: DockListScreen(controller: controller)));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byKey(const Key('dock-row-d1')), findsOneWidget);
+    await tester.pump(const Duration(minutes: 1)); // lets the location timeout fire
+  });
+
+  testWidgets('shows the docks when location permission is denied', (tester) async {
+    final client = FakeApiClient(docks: [dock('d1')]);
+    final controller = DockController(
+      client: client,
+      location: FakeLocationService(failWith: PlatformException(code: 'PERMISSION_DENIED')),
+    );
+
+    await tester.pumpWidget(MaterialApp(home: DockListScreen(controller: controller)));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('dock-row-d1')), findsOneWidget);
   });
 }

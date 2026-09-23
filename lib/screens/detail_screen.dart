@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config.dart';
 import '../models/dock.dart';
 import '../state/dock_controller.dart';
 
@@ -14,7 +15,7 @@ class DockDetailScreen extends StatefulWidget {
 }
 
 class _DockDetailScreenState extends State<DockDetailScreen> {
-  final TextEditingController _minutes = TextEditingController(text: '15');
+  final _minutes = TextEditingController(text: '${Config.holdMinutes}');
 
   @override
   void dispose() {
@@ -48,8 +49,9 @@ class _DockDetailScreenState extends State<DockDetailScreen> {
                 FilledButton(
                   key: const Key('reserve-button'),
                   onPressed: () {
-                    final minutes = int.tryParse(_minutes.text) ?? 0;
-                    widget.controller.reserve(widget.dock.id, minutes);
+                    if (int.tryParse(_minutes.text) case final minutes?) {
+                      widget.controller.reserve(widget.dock.id, minutes);
+                    }
                   },
                   child: widget.controller.reserving
                       ? const SizedBox(

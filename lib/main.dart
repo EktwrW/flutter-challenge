@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'state/dock_controller.dart';
 import 'screens/list_screen.dart';
+import 'theme.dart';
 
 void main() {
   runApp(const BikeShareApp());
@@ -27,7 +28,8 @@ class _BikeShareAppState extends State<BikeShareApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Bike Share',
-      theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
+      theme: appTheme(.light),
+      darkTheme: appTheme(.dark),
       home: DockListScreen(controller: _controller),
     );
   }

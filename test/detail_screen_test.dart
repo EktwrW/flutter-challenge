@@ -156,4 +156,13 @@ void main() {
     expect(find.text('Status: reserved'), findsOneWidget);
     expect(find.text('1 of 4 reserved'), findsOneWidget);
   });
+
+  testWidgets('disables Reserve once the dock is no longer free', (tester) async {
+    await pumpDetail(tester);
+
+    await tapReserve(tester);
+
+    final button = tester.widget<FilledButton>(find.byKey(const Key('reserve-button')));
+    expect(button.onPressed, isNull);
+  });
 }

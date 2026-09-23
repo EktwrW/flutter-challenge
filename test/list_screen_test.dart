@@ -129,6 +129,12 @@ void main() {
     expect(find.text('No docks with space right now.'), findsOneWidget);
   });
 
+  testWidgets('builds only the rows on screen for several hundred docks', (tester) async {
+    await pumpList(tester, FakeApiClient(docks: [for (var i = 0; i < 600; i++) dock('d$i', bay: i)]));
+
+    expect(find.byType(ListTile, skipOffstage: false).evaluate().length, lessThan(50));
+  });
+
   testWidgets('closing the list screen lets go of the update stream', (tester) async {
     final client = FakeApiClient(docks: [dock('d1')]);
     final controller = DockController(client: client, location: FakeLocationService());

@@ -53,6 +53,47 @@ void main() {
     expect(controller.availableSortedByPressure().first.id, 'busy');
   });
 
+  group('with several hundred docks', () {
+    final docks = [
+      for (var i = 0; i < 600; i++)
+        dock('d$i', station: 'ST-${i % 60}', bay: i, reserved: i % 4, capacity: 4),
+    ];
+
+    test('sorts once per change, not once per frame', () async {
+      final client = FakeApiClient(docks: docks);
+      final controller = DockController(client: client, location: FakeLocationService())..listen();
+      await controller.load();
+
+      final sorted = controller.availableSortedByPressure();
+      expect(controller.availableSortedByPressure(), same(sorted));
+
+      client.emitUpdate(dock('d1', station: 'ST-1', bay: 1, reserved: 0, capacity: 4));
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.availableSortedByPressure(), isNot(same(sorted)));
+    });
+
+    test('puts the busiest stations first, then orders by station and bay', () async {
+      final controller = DockController(client: FakeApiClient(docks: docks), location: FakeLocationService());
+      await controller.load();
+
+      int pressure(String station) {
+        final atStation = docks.where((dock) => dock.stationRef == station);
+        final used = atStation.fold(0, (sum, dock) => sum + dock.reservedCount);
+        final total = atStation.fold(0, (sum, dock) => sum + dock.capacity);
+        return 100 * used ~/ total;
+      }
+
+      final expected = docks.where((dock) => dock.isFree).toList()
+        ..sort((a, b) {
+          final byPressure = pressure(b.stationRef).compareTo(pressure(a.stationRef));
+          if (byPressure != 0) return byPressure;
+          final byStation = a.stationRef.compareTo(b.stationRef);
+          return byStation != 0 ? byStation : a.bay.compareTo(b.bay);
+        });
+      expect(controller.availableSortedByPressure().map((dock) => dock.id), expected.map((dock) => dock.id));
+    });
+  });
+
   test('reserve marks the dock reserved', () async {
     final client = FakeApiClient(docks: [dock('d1')]);
     final controller = DockController(client: client, location: FakeLocationService());

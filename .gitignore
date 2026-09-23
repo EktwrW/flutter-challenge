@@ -1,0 +1,16 @@
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+*.iml
+.idea/
+.DS_Store
+coverage/
+.env
+.env.*
+
+# local AI-assistant config/scratch — not part of the deliverable
+.claude/

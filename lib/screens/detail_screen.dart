@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+
+import '../models/dock.dart';
+import '../state/dock_controller.dart';
+
+class DockDetailScreen extends StatefulWidget {
+  const DockDetailScreen({super.key, required this.controller, required this.dock});
+
+  final DockController controller;
+  final Dock dock;
+
+  @override
+  State<DockDetailScreen> createState() => _DockDetailScreenState();
+}
+
+class _DockDetailScreenState extends State<DockDetailScreen> {
+  final TextEditingController _minutes = TextEditingController(text: '15');
+
+  @override
+  void dispose() {
+    _minutes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.dock.stationRef)),
+      body: AnimatedBuilder(
+        animation: widget.controller,
+        builder: (context, _) {
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Bay ${widget.dock.bay}'),
+                Text('Status: ${widget.dock.status.name}'),
+                Text('${widget.dock.reservedCount} of ${widget.dock.capacity} reserved'),
+                const SizedBox(height: 16),
+                TextField(
+                  key: const Key('minutes-field'),
+                  controller: _minutes,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Hold for (minutes)'),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const Key('reserve-button'),
+                  onPressed: () {
+                    final minutes = int.tryParse(_minutes.text) ?? 0;
+                    widget.controller.reserve(widget.dock.id, minutes);
+                  },
+                  child: widget.controller.reserving
+                      ? const SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Reserve'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

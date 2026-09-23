@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../api/client.dart';
 import '../models/dock.dart';
+import '../models/hold_minutes.dart';
 import '../services/location_service.dart';
 
 /// Holds the dock list for both screens.
@@ -73,6 +74,8 @@ class DockController extends ChangeNotifier {
 
   /// Reserve a dock and reflect it locally so the row updates without waiting for a refresh.
   Future<void> reserve(String dockId, int minutes) async {
+    if (!isAllowedHold(minutes)) return;
+
     final current = docks.firstWhere(
       (dock) => dock.id == dockId,
       orElse: () => throw StateError('unknown dock $dockId'),

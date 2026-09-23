@@ -96,28 +96,39 @@ class DockController extends ChangeNotifier {
 
   static const _locationTimeout = Duration(seconds: 10);
 
+  List<Dock>? _sortedFrom;
+  List<Dock> _sorted = const [];
+
   /// Docks a rider can reserve right now, with the busiest stations first so the map ordering
-  /// matches what they see.
+  /// matches what they see. Recomputed only when [docks] is replaced, not on every build.
   List<Dock> availableSortedByPressure() {
-    final free = docks.where((dock) => dock.isFree).toList();
-    // Pressure = how full the dock's station is. Recomputed per dock against every other dock.
-    free.sort((a, b) {
-      final aPressure = _stationPressure(a.stationRef);
-      final bPressure = _stationPressure(b.stationRef);
-      return bPressure.compareTo(aPressure);
-    });
-    return free;
+    if (!identical(_sortedFrom, docks)) {
+      _sorted = _sortByPressure(docks);
+      _sortedFrom = docks;
+    }
+    return _sorted;
   }
 
-  int _stationPressure(String stationRef) {
-    var used = 0;
-    var total = 0;
+  static List<Dock> _sortByPressure(List<Dock> docks) {
+    final stations = <String, ({int used, int total})>{};
     for (final dock in docks) {
-      if (dock.stationRef != stationRef) continue;
-      used += dock.reservedCount;
-      total += dock.capacity;
+      final (:used, :total) = stations[dock.stationRef] ?? (used: 0, total: 0);
+      stations[dock.stationRef] = (used: used + dock.reservedCount, total: total + dock.capacity);
     }
-    return total == 0 ? 0 : (100 * used) ~/ total;
+    // Pressure = how full the dock's station is, in percent.
+    int pressure(Dock dock) => switch (stations[dock.stationRef]!) {
+          (used: _, total: 0) => 0,
+          (:final used, :final total) => 100 * used ~/ total,
+        };
+
+    final free = docks.where((dock) => dock.isFree).toList()
+      ..sort((a, b) {
+        final byPressure = pressure(b).compareTo(pressure(a));
+        if (byPressure != 0) return byPressure;
+        final byStation = a.stationRef.compareTo(b.stationRef);
+        return byStation != 0 ? byStation : a.bay.compareTo(b.bay);
+      });
+    return List.unmodifiable(free);
   }
 
   /// Reserve a dock and reflect it locally so the row updates without waiting for a refresh.

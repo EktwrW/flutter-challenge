@@ -63,20 +63,16 @@ class _DockListScreenState extends State<DockListScreen> {
               Expanded(
                 child: docks.isEmpty
                     ? const Center(child: Text('No docks with space right now.'))
-                    : SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            for (final dock in docks)
-                              _DockRow(
-                                dock: dock,
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) =>
-                                        DockDetailScreen(controller: controller, dock: dock),
-                                  ),
-                                ),
-                              ),
-                          ],
+                    : ListView.builder(
+                        itemCount: docks.length,
+                        itemBuilder: (context, index) => _DockRow(
+                          dock: docks[index],
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  DockDetailScreen(controller: controller, dock: docks[index]),
+                            ),
+                          ),
                         ),
                       ),
               ),

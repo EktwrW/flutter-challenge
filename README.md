@@ -54,6 +54,36 @@ as a diff. See `native/README.md`.
 Worth reading first: `lib/config.dart` (three constants, and only one of them is used) and
 `lib/state/dock_controller.dart`.
 
+## Running this submission
+
+**Toolchain:** Flutter **3.47.5** (Dart 3.13). The template's `pubspec.lock` pins exactly what that
+release ships, and `pubspec.yaml` now requires it (with fvm: `fvm install 3.47.5`). CI runs
+`pub get --enforce-lockfile`, `analyze` and `test` on every pull request.
+
+```
+flutter pub get
+flutter analyze
+flutter test
+```
+
+**Trying the app (optional).** This checkout has no platform folders, and the real API URL comes from a
+`--dart-define`. To click through the app on in-memory data, generate the platform folders locally
+(git ignores them), then run the demo entry point on a simulator, an emulator or Chrome:
+
+```
+flutter create --platforms=ios,android,web --empty .
+git checkout -- pubspec.lock    # flutter create rewrites the lockfile
+flutter run -t demo/main.dart
+```
+
+`demo/main.dart` uses `test/fakes.dart`: 40 docks, reservations with a short delay, and a pushed update
+every few seconds. The data is in memory, so a refresh brings back the original list. To point the app
+at a real backend, run `flutter run --dart-define=BIKESHARE_API_BASE_URL=https://…`; location also
+needs the native wiring described in `native/README.md`.
+
+What changed and why: one issue and one pull request per task, `ARCHITECTURE.md` for the decisions,
+and `AI-USAGE.md` for how AI was used.
+
 ## Your tasks
 
 Tiers marked **[required]** are expected for this role. Others are **[optional]** — attempt only inside

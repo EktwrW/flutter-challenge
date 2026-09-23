@@ -14,3 +14,9 @@ coverage/
 
 # local AI-assistant config/scratch — not part of the deliverable
 .claude/
+
+# platform folders generated locally to try the app (see README)
+/android/
+/ios/
+/web/
+.metadata

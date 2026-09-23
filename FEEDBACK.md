@@ -8,9 +8,11 @@ they can fix the ones that don't work. Answer honestly; it cannot help or hurt y
 
 ## 1. How likely are you to recommend this challenge to another engineer? (0-10)
 
-Score: <!-- replace this comment with a number from 0 to 10 -->
+Score: 8.5
 
 ## 2. What most shaped that score?
 
-<!-- A few sentences. What worked, what was confusing, what took much longer than the stated
-     time budget, anything you'd change. Blank is fine if you'd rather just leave the score. -->
+A realistic inherited codebase with good test seams: every bug could be reproduced headlessly, and
+having the native code in scope was a nice touch. Two things cost time: the 15-vs-20 report doesn't
+reproduce from the client (the only 20 is dead code), and the README doesn't say which Flutter version
+the lockfile was generated with (3.47). 

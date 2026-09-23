@@ -84,6 +84,8 @@ needs the native wiring described in `native/README.md`.
 What changed and why: one issue and one pull request per task, `ARCHITECTURE.md` for the decisions,
 and `AI-USAGE.md` for how AI was used.
 
+<img width="330" height="717" alt="Simulator Screenshot - iPhone 17 Pro Max Foodly - 2026-09-23 at 21 29 31" src="https://github.com/user-attachments/assets/3e7a967e-153b-4f6c-8a69-3eb7861fdcac" />
+
 ## Your tasks
 
 Tiers marked **[required]** are expected for this role. Others are **[optional]** — attempt only inside
@@ -129,16 +131,16 @@ make sure you can explain everything you submit.
 
 ## Submitting
 
-- [ ] Work directly in your copy with **incremental commits** (they're part of the
+- [x] Work directly in your copy with **incremental commits** (they're part of the
       evaluation — don't squash).
-- [ ] `flutter analyze` is clean and `flutter test` passes
-- [ ] `AI-USAGE.md` completed
-- [ ] `ARCHITECTURE.md` added if you attempted Tier 3
-- [ ] Push to the private repo you created from the template.
-- [ ] **Add the GitHub account named in your invitation email as a collaborator** on that repo
+- [x] `flutter analyze` is clean and `flutter test` passes
+- [x] `AI-USAGE.md` completed
+- [x] `ARCHITECTURE.md` added if you attempted Tier 3
+- [x] Push to the private repo you created from the template.
+- [x] **Add the GitHub account named in your invitation email as a collaborator** on that repo
       (Settings → Collaborators → Add people). Your repo is private and entirely yours, so we
       cannot see it until you do — without this step your submission doesn't reach us.
-- [ ] Notify your recruiter contact when done.
+- [x] Notify your recruiter contact when done.
 
 Questions about ambiguous requirements? Make a reasonable assumption and record it in your notes —
 judgment under ambiguity is part of the exercise.

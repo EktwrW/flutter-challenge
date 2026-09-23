@@ -128,6 +128,17 @@ void main() {
     expect(find.text("Couldn't reserve the dock. Check your connection and try again."), findsOneWidget);
   });
 
+  testWidgets('tells the rider when the reservation could not be confirmed', (tester) async {
+    await pumpDetail(tester, client: FakeApiClient(docks: [dock], reserveTimesOut: true));
+
+    await tapReserve(tester);
+
+    expect(
+      find.text("We couldn't confirm the reservation. Check the dock before trying again."),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows the dock as the station reports it', (tester) async {
     final client = await pumpDetail(tester);
 

@@ -49,6 +49,7 @@ class _DockDetailScreenState extends State<DockDetailScreen> {
         .reserved => 'Dock held for $minutes minutes.',
         .unavailable => 'This dock is no longer available.',
         .failed => "Couldn't reserve the dock. Check your connection and try again.",
+        .unconfirmed => "We couldn't confirm the reservation. Check the dock before trying again.",
         .inFlight || .invalidHold => null,
       };
 

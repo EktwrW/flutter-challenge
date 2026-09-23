@@ -147,6 +147,31 @@ void main() {
     });
   });
 
+  test('a failed refresh keeps the last docks and says so', () async {
+    final client = FakeApiClient(docks: [dock('d1')]);
+    final controller = DockController(client: client, location: FakeLocationService());
+    await controller.load();
+
+    client.failFetch = true;
+    await controller.load();
+    expect((controller.docks.length, controller.loadFailed), (1, true));
+
+    client.failFetch = false;
+    await controller.load();
+    expect(controller.loadFailed, isFalse);
+  });
+
+  test('an unconfirmed reservation refreshes the docks', () async {
+    final client = FakeApiClient(docks: [dock('d1')], reserveTimesOut: true);
+    final controller = DockController(client: client, location: FakeLocationService());
+    await controller.load();
+
+    final outcome = await controller.reserve('d1', 15);
+
+    expect(outcome, ReservationOutcome.unconfirmed);
+    expect(client.fetchCalls, 2);
+  });
+
   test('dispose lets go of the stream and ignores answers that arrive later', () async {
     final client = FakeApiClient(docks: [dock('d1')]);
     final controller = DockController(client: client, location: FakeLocationService())..listen();

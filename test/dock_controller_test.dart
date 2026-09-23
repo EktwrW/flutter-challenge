@@ -1,3 +1,4 @@
+import 'package:bike_share/config.dart';
 import 'package:bike_share/models/dock.dart';
 import 'package:bike_share/state/dock_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,5 +48,17 @@ void main() {
 
     expect(controller.docks.single.status, DockStatus.reserved);
     expect(client.reserveCalls, 1);
+  });
+
+  test('reserve refuses a hold outside the configured range', () async {
+    final client = FakeApiClient(docks: [dock('d1')]);
+    final controller = DockController(client: client, location: FakeLocationService());
+    await controller.load();
+
+    await controller.reserve('d1', Config.holdMin - 1);
+    await controller.reserve('d1', Config.holdMax + 1);
+
+    expect(client.reserveCalls, 0);
+    expect(controller.docks.single.status, DockStatus.free);
   });
 }

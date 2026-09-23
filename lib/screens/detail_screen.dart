@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config.dart';
 import '../models/dock.dart';
+import '../models/hold_minutes.dart';
 import '../state/dock_controller.dart';
 
 class DockDetailScreen extends StatefulWidget {
@@ -16,11 +17,20 @@ class DockDetailScreen extends StatefulWidget {
 
 class _DockDetailScreenState extends State<DockDetailScreen> {
   final _minutes = TextEditingController(text: '${Config.holdMinutes}');
+  String? _holdError;
 
   @override
   void dispose() {
     _minutes.dispose();
     super.dispose();
+  }
+
+  void _reserve() {
+    if (parseHoldMinutes(_minutes.text) case final minutes?) {
+      widget.controller.reserve(widget.dock.id, minutes);
+    } else {
+      setState(() => _holdError = holdMinutesError);
+    }
   }
 
   @override
@@ -43,16 +53,19 @@ class _DockDetailScreenState extends State<DockDetailScreen> {
                   key: const Key('minutes-field'),
                   controller: _minutes,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Hold for (minutes)'),
+                  decoration: InputDecoration(
+                    labelText: 'Hold for (minutes)',
+                    errorText: _holdError,
+                    errorMaxLines: 2,
+                  ),
+                  onChanged: (_) {
+                    if (_holdError != null) setState(() => _holdError = null);
+                  },
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
                   key: const Key('reserve-button'),
-                  onPressed: () {
-                    if (int.tryParse(_minutes.text) case final minutes?) {
-                      widget.controller.reserve(widget.dock.id, minutes);
-                    }
-                  },
+                  onPressed: _reserve,
                   child: widget.controller.reserving
                       ? const SizedBox(
                           height: 16,

@@ -27,6 +27,20 @@ void main() {
     expect(controller.loading, isFalse);
   });
 
+  testWidgets('load stops waiting for a location that never answers', (tester) async {
+    final controller = DockController(
+      client: FakeApiClient(docks: [dock('d1')]),
+      location: FakeLocationService(neverAnswers: true),
+    );
+    var finished = false;
+
+    controller.load().then((_) => finished = true);
+    await tester.pump(const Duration(minutes: 1));
+
+    expect(finished, isTrue);
+    expect(controller.docks, hasLength(1));
+  });
+
   test('availableSortedByPressure puts the busiest station first', () async {
     final client = FakeApiClient(docks: [
       dock('quiet', station: 'ST-QUIET', reserved: 0, capacity: 4),

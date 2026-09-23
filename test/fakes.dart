@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bike_share/api/client.dart';
 import 'package:bike_share/models/dock.dart';
 import 'package:bike_share/services/location_service.dart';
@@ -55,16 +57,21 @@ class FakeLocationService extends LocationService {
   FakeLocationService({
     this.fix = const DeviceLocation(latitude: 51.5007, longitude: -0.1246),
     this.failWith,
+    this.neverAnswers = false,
   });
 
   final DeviceLocation? fix;
   final PlatformException? failWith;
+
+  /// Models a platform call that is never replied to.
+  final bool neverAnswers;
 
   int requestCalls = 0;
 
   @override
   Future<DeviceLocation?> requestLocation() async {
     requestCalls += 1;
+    if (neverAnswers) return Completer<DeviceLocation?>().future;
     final failure = failWith;
     if (failure != null) {
       throw failure;

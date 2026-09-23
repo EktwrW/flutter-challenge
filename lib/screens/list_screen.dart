@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/dock.dart';
 import '../state/dock_controller.dart';
+import '../widgets/capacity_bar.dart';
 import 'detail_screen.dart';
 
 class DockListScreen extends StatefulWidget {
@@ -45,12 +46,21 @@ class _DockListScreenState extends State<DockListScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (controller.loadFailed && controller.docks.isEmpty) {
-            return _LoadError(onRetry: controller.load);
+            return _Message(
+              icon: Icons.cloud_off_outlined,
+              text: "Couldn't load docks. Check your connection.",
+              action: FilledButton.tonal(
+                key: const Key('retry-button'),
+                onPressed: controller.load,
+                child: const Text('Try again'),
+              ),
+            );
           }
           return Column(
             children: [
               if (controller.loadFailed)
                 MaterialBanner(
+                  leading: const Icon(Icons.sync_problem_outlined),
                   content: const Text("Couldn't refresh. Showing the last known docks."),
                   actions: [
                     TextButton(
@@ -61,20 +71,31 @@ class _DockListScreenState extends State<DockListScreen> {
                   ],
                 ),
               Expanded(
-                child: docks.isEmpty
-                    ? const Center(child: Text('No docks with space right now.'))
-                    : ListView.builder(
-                        itemCount: docks.length,
-                        itemBuilder: (context, index) => _DockRow(
-                          dock: docks[index],
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  DockDetailScreen(controller: controller, dock: docks[index]),
+                child: RefreshIndicator(
+                  onRefresh: controller.load,
+                  child: docks.isEmpty
+                      ? ListView(
+                          children: const [
+                            _Message(
+                              icon: Icons.pedal_bike_outlined,
+                              text: 'No docks with space right now.',
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          itemCount: docks.length,
+                          itemBuilder: (context, index) => _DockRow(
+                            dock: docks[index],
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    DockDetailScreen(controller: controller, dock: docks[index]),
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                ),
               ),
             ],
           );
@@ -84,25 +105,28 @@ class _DockListScreenState extends State<DockListScreen> {
   }
 }
 
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onRetry});
+class _Message extends StatelessWidget {
+  const _Message({required this.icon, required this.text, this.action});
 
-  final VoidCallback onRetry;
+  final IconData icon;
+  final String text;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text("Couldn't load docks. Check your connection."),
-          const SizedBox(height: 12),
-          FilledButton.tonal(
-            key: const Key('retry-button'),
-            onPressed: onRetry,
-            child: const Text('Try again'),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: theme.colorScheme.outline),
+            const SizedBox(height: 12),
+            Text(text, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+            if (action case final action?) ...[const SizedBox(height: 16), action],
+          ],
+        ),
       ),
     );
   }
@@ -116,12 +140,31 @@ class _DockRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      key: Key('dock-row-${dock.id}'),
-      title: Text('${dock.stationRef} · bay ${dock.bay}'),
-      subtitle: Text('${dock.reservedCount}/${dock.capacity} reserved'),
-      trailing: Text(dock.status.name),
-      onTap: onTap,
+    final theme = Theme.of(context);
+    return Card(
+      child: ListTile(
+        key: Key('dock-row-${dock.id}'),
+        leading: CircleAvatar(
+          backgroundColor: theme.colorScheme.primaryContainer,
+          foregroundColor: theme.colorScheme.onPrimaryContainer,
+          child: const Icon(Icons.pedal_bike_outlined),
+        ),
+        title: Text('${dock.stationRef} · bay ${dock.bay}'),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${dock.reservedCount}/${dock.capacity} reserved'),
+            const SizedBox(height: 6),
+            CapacityBar(used: dock.reservedCount, capacity: dock.capacity),
+          ],
+        ),
+        trailing: Text(
+          dock.status.name,
+          style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.primary),
+        ),
+        onTap: onTap,
+      ),
     );
   }
 }

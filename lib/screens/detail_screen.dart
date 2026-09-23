@@ -4,6 +4,7 @@ import '../config.dart';
 import '../models/dock.dart';
 import '../models/hold_minutes.dart';
 import '../state/dock_controller.dart';
+import '../widgets/capacity_bar.dart';
 
 class DockDetailScreen extends StatefulWidget {
   const DockDetailScreen({super.key, required this.controller, required this.dock});
@@ -18,6 +19,8 @@ class DockDetailScreen extends StatefulWidget {
 class _DockDetailScreenState extends State<DockDetailScreen> {
   final _minutes = TextEditingController(text: '${Config.holdMinutes}');
   String? _holdError;
+
+  static const _presets = [15, 30, 60];
 
   @override
   void initState() {
@@ -61,42 +64,71 @@ class _DockDetailScreenState extends State<DockDetailScreen> {
         animation: widget.controller,
         builder: (context, _) {
           final dock = widget.controller.dockById(widget.dock.id) ?? widget.dock;
-          return Padding(
+          final reserving = widget.controller.isReserving(widget.dock.id);
+          final text = Theme.of(context).textTheme;
+          return ListView(
             padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Bay ${dock.bay}'),
-                Text('Status: ${dock.status.name}'),
-                Text('${dock.reservedCount} of ${dock.capacity} reserved'),
-                const SizedBox(height: 16),
-                TextField(
-                  key: const Key('minutes-field'),
-                  controller: _minutes,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: 'Hold for (minutes)',
-                    errorText: _holdError,
-                    errorMaxLines: 2,
+            children: [
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Bay ${dock.bay}', style: text.headlineSmall),
+                      const SizedBox(height: 4),
+                      Text('Status: ${dock.status.name}', style: text.bodyMedium),
+                      const SizedBox(height: 16),
+                      CapacityBar(used: dock.reservedCount, capacity: dock.capacity),
+                      const SizedBox(height: 8),
+                      Text('${dock.reservedCount} of ${dock.capacity} reserved', style: text.bodySmall),
+                    ],
                   ),
-                  onChanged: (_) {
-                    if (_holdError != null) setState(() => _holdError = null);
-                  },
                 ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  key: const Key('reserve-button'),
-                  onPressed: widget.controller.isReserving(widget.dock.id) ? null : _reserve,
-                  child: widget.controller.isReserving(widget.dock.id)
-                      ? const SizedBox(
-                          height: 16,
-                          width: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Reserve'),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                key: const Key('minutes-field'),
+                controller: _minutes,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: 'Hold for (minutes)',
+                  suffixText: 'min',
+                  errorText: _holdError,
+                  errorMaxLines: 2,
                 ),
-              ],
-            ),
+                onChanged: (_) => setState(() => _holdError = null),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final minutes in _presets.where(isAllowedHold))
+                    ChoiceChip(
+                      label: Text('$minutes min'),
+                      selected: _minutes.text == '$minutes',
+                      onSelected: (_) => setState(() {
+                        _minutes.text = '$minutes';
+                        _holdError = null;
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                key: const Key('reserve-button'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: reserving || !dock.isFree ? null : _reserve,
+                child: reserving
+                    ? const SizedBox(
+                        height: 16,
+                        width: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Reserve'),
+              ),
+            ],
           );
         },
       ),

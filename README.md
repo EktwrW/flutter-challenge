@@ -72,6 +72,7 @@ flutter test
 
 ```
 flutter create --platforms=ios,android,web --empty .
+git checkout -- pubspec.lock    # flutter create rewrites the lockfile
 flutter run -t demo/main.dart
 ```
 
